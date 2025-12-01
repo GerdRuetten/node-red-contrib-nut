@@ -1,0 +1,49 @@
+{
+  "name": "node-red-contrib-nut",
+  "version": "0.1.0",
+  "description": "Node-RED nodes for Network UPS Tools (NUT) UPS monitoring",
+  "license": "MIT",
+  "author": {
+    "name": "Gerd Ruetten"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GerdRuetten/node-red-contrib-nut.git"
+  },
+  "homepage": "https://github.com/GerdRuetten/node-red-contrib-nut#readme",
+  "bugs": {
+    "url": "https://github.com/GerdRuetten/node-red-contrib-nut/issues"
+  },
+  "keywords": [
+    "node-red",
+    "nut",
+    "ups",
+    "apc",
+    "network-ups-tools"
+  ],
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "files": [
+    "nodes/",
+    "README.md",
+    "CHANGELOG.md",
+    "examples/"
+  ],
+  "dependencies": {
+    "nut-client": "^0.0.9"
+  },
+  "scripts": {
+    "preversion": "node scripts/ensure-changelog.js",
+    "version": "echo 'Version bump handled automatically by npm version'",
+    "postversion": "git push --follow-tags"
+  },
+  "node-red": {
+    "version": ">=3.0.0",
+    "nodes": {
+      "nut-server": "nodes/nut-server.js",
+      "nut-ups": "nodes/nut-ups.js"
+    }
+  }
+}

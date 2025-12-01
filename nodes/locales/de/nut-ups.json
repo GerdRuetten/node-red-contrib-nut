@@ -1,0 +1,41 @@
+{
+  "paletteLabel": "NUT UPS",
+  "label": {
+    "name": "Name",
+    "server": "NUT-Server",
+    "upsName": "UPS-Name",
+    "mode": "Modus",
+    "interval": "Intervall (ms)",
+    "onlyOnChange": "Nur bei Änderungen senden",
+    "default": "NUT UPS"
+  },
+  "placeholder": {
+    "name": "z.B. Server-USV",
+    "upsName": "z.B. apc-1"
+  },
+  "enum": {
+    "mode": {
+      "monitor": "Events (Monitor)",
+      "poll": "Abfrage (Polling)"
+    }
+  },
+  "help": {
+    "desc": "Liest Status und Werte einer über NUT angebundenen USV aus.",
+    "intervalTip": "Nur im Polling-Modus relevant.",
+    "onlyOnChangeTip": "Sendet nur bei Änderungen des Payload."
+  },
+  "runtime": {
+    "status": {
+      "noServer": "Kein NUT-Server konfiguriert",
+      "connected": "UPS {ups} verbunden",
+      "polling": "Polling alle {interval} ms",
+      "event": "Event: {event}",
+      "error": "Fehler"
+    },
+    "error": {
+      "noServerConfigured": "Kein NUT-Server-Config-Node zugewiesen.",
+      "connectionFailed": "Verbindung zum NUT-Server fehlgeschlagen: {error}",
+      "pollFailed": "Abfrage der UPS-Daten fehlgeschlagen: {error}"
+    }
+  }
+}

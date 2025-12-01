@@ -1,0 +1,21 @@
+{
+  "paletteLabel": "NUT Server",
+  "label": {
+    "host": "Host",
+    "port": "Port",
+    "username": "Username",
+    "password": "Password",
+    "useTls": "Use TLS"
+  },
+  "placeholder": {
+    "host": "e.g. 10.24.0.100",
+    "username": "optional"
+  },
+  "help": {
+    "desc": "Configures the connection to a Network UPS Tools (NUT) server."
+  },
+  "runtime": {
+    "connected": "Connected to NUT server {host}:{port}",
+    "disconnectError": "Error while disconnecting from NUT server: {error}"
+  }
+}

@@ -1,0 +1,85 @@
+<script type="text/javascript">
+    RED.nodes.registerType('nut-ups', {
+        category: 'network',
+        color: '#C0DEED',
+        paletteLabel: function () {
+            return RED._('node-red-contrib-nut/nut-ups:paletteLabel');
+        },
+        defaults: {
+            name:        { value: "" },
+            server:      { type: "nut-server", required: true },
+            upsName:     { value: "ups", required: true },
+            mode:        { value: "monitor" }, // monitor | poll
+            interval:    { value: 5000 },
+            onlyOnChange:{ value: true }
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "font-awesome/fa-battery-half",
+        label: function () {
+            if (this.name) {
+                return this.name;
+            }
+            if (this.upsName) {
+                return this.upsName + " (NUT)";
+            }
+            return this._("label.default");
+        }
+    });
+</script>
+
+<script type="text/x-red" data-template-name="nut-ups">
+    <div class="form-row">
+        <label for="node-input-name">
+            <i class="fa fa-tag"></i>
+            <span data-i18n="label.name"></span>
+        </label>
+        <input type="text" id="node-input-name" data-i18n="[placeholder]placeholder.name">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-server">
+            <i class="fa fa-server"></i>
+            <span data-i18n="label.server"></span>
+        </label>
+        <input type="text" id="node-input-server">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-upsName">
+            <i class="fa fa-plug"></i>
+            <span data-i18n="label.upsName"></span>
+        </label>
+        <input type="text" id="node-input-upsName" data-i18n="[placeholder]placeholder.upsName">
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-mode">
+            <i class="fa fa-exchange"></i>
+            <span data-i18n="label.mode"></span>
+        </label>
+        <select id="node-input-mode">
+            <option value="monitor" data-i18n="enum.mode.monitor"></option>
+            <option value="poll" data-i18n="enum.mode.poll"></option>
+        </select>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-interval">
+            <i class="fa fa-clock-o"></i>
+            <span data-i18n="label.interval"></span>
+        </label>
+        <input type="number" id="node-input-interval">
+        <span class="form-tips" data-i18n="help.intervalTip"></span>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-onlyOnChange">
+            <i class="fa fa-filter"></i>
+            <span data-i18n="label.onlyOnChange"></span>
+        </label>
+        <input type="checkbox" id="node-input-onlyOnChange" style="width:auto; margin-top:3px;">
+        <span class="form-tips" data-i18n="help.onlyOnChangeTip"></span>
+    </div>
+</script>
+<!-- Help-Text: nodes/locales/<lang>/nut-ups.html -->

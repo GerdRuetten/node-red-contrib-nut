@@ -1,0 +1,41 @@
+{
+  "paletteLabel": "NUT UPS",
+  "label": {
+    "name": "Name",
+    "server": "NUT server",
+    "upsName": "UPS name",
+    "mode": "Mode",
+    "interval": "Interval (ms)",
+    "onlyOnChange": "Send only on change",
+    "default": "NUT UPS"
+  },
+  "placeholder": {
+    "name": "e.g. server UPS",
+    "upsName": "e.g. apc-1"
+  },
+  "enum": {
+    "mode": {
+      "monitor": "Events (monitor)",
+      "poll": "Polling"
+    }
+  },
+  "help": {
+    "desc": "Reads status and variables from a UPS exposed via NUT.",
+    "intervalTip": "Only relevant in polling mode.",
+    "onlyOnChangeTip": "Only sends messages when the payload changes."
+  },
+  "runtime": {
+    "status": {
+      "noServer": "No NUT server configured",
+      "connected": "UPS {ups} connected",
+      "polling": "Polling every {interval} ms",
+      "event": "Event: {event}",
+      "error": "Error"
+    },
+    "error": {
+      "noServerConfigured": "No NUT server config node assigned.",
+      "connectionFailed": "Failed to connect to NUT server: {error}",
+      "pollFailed": "Failed to poll UPS data: {error}"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+<script type="text/javascript">
+    RED.nodes.registerType('nut-server', {
+        category: 'config',
+        defaults: {
+            host:   { value: "127.0.0.1", required: true },
+            port:   { value: 3493, required: true, validate: RED.validators.number() },
+            useTls: { value: false }
+        },
+        credentials: {
+            username: { type: "text" },
+            password: { type: "password" }
+        },
+        label: function () {
+            return (this.host || "NUT") + ":" + (this.port || 3493);
+        }
+    });
+</script>
+
+<script type="text/x-red" data-template-name="nut-server">
+    <div class="form-row">
+        <label for="node-config-input-host">
+            <i class="fa fa-server"></i>
+            <span data-i18n="label.host"></span>
+        </label>
+        <input type="text" id="node-config-input-host" data-i18n="[placeholder]placeholder.host">
+    </div>
+
+    <div class="form-row">
+        <label for="node-config-input-port">
+            <i class="fa fa-plug"></i>
+            <span data-i18n="label.port"></span>
+        </label>
+        <input type="number" id="node-config-input-port">
+    </div>
+
+    <div class="form-row">
+        <label for="node-config-input-username">
+            <i class="fa fa-user"></i>
+            <span data-i18n="label.username"></span>
+        </label>
+        <input type="text" id="node-config-input-username" data-i18n="[placeholder]placeholder.username">
+    </div>
+
+    <div class="form-row">
+        <label for="node-config-input-password">
+            <i class="fa fa-key"></i>
+            <span data-i18n="label.password"></span>
+        </label>
+        <input type="password" id="node-config-input-password">
+    </div>
+
+    <div class="form-row">
+        <label for="node-config-input-useTls">
+            <i class="fa fa-lock"></i>
+            <span data-i18n="label.useTls"></span>
+        </label>
+        <input type="checkbox" id="node-config-input-useTls" style="width:auto; margin-top:3px;">
+    </div>
+</script>
+<!-- Help-Text: nodes/locales/<lang>/nut-server.html -->
