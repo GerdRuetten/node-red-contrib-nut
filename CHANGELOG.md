@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - (none)
 
+## [1.0.1] - 2025-12-01
+
+### Added
+- Introduced GitHub issue templates for bug reports and feature requests.
+- Added pull request template to standardize contribution flow.
+- Added `config.yml` to enforce structured issue creation and apply automatic labels.
+- Improved repository structure and contribution onboarding.
+
+### Changed
+- Updated repository metadata to support clearer project maintenance processes.
+
+### Fixed
+- No code changes; this release contains documentation and workflow improvements only.
+
 ## [1.0.0] - 2025-12-01
 
 ### Added
