@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
-- (none)
+### Added
+- Added CONTRIBUTING.md …
+- Added CODE_OF_CONDUCT.md …
+- Added DEVELOPER_GUIDE.md …
+- Added issue & PR templates …
+
+### Changed
+- Improved repository documentation layout and structure.
 
 ## [1.0.1] - 2025-12-01
 
