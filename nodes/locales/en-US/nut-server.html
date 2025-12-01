@@ -1,0 +1,43 @@
+<script type="text/html" data-help-name="nut-server">
+    <h3>NUT Server</h3>
+    <p>
+        This configuration node defines the connection to a
+        Network UPS Tools (NUT) server. Other nodes (for example
+        the <b>NUT UPS</b> node) use this configuration to read
+        status and measurement values from the UPS.
+    </p>
+
+    <h4>Configuration</h4>
+    <dl class="message-properties">
+        <dt>Host</dt>
+        <dd>
+            IP address or hostname of the NUT server.
+            Example: <code>10.24.0.100</code>.
+        </dd>
+
+        <dt>Port</dt>
+        <dd>
+            TCP port of the NUT service. Default is <code>3493</code>.
+        </dd>
+
+        <dt>Username / Password</dt>
+        <dd>
+            Credentials for a NUT user defined in <code>upsd.users</code>
+            on the NUT server (for example <code>[nodered]</code>).
+            Without valid credentials, the server will reject most commands.
+        </dd>
+
+        <dt>Use TLS</dt>
+        <dd>
+            Enables TLS encryption for the connection (if supported by the server).
+            In typical homelab setups this can remain disabled.
+        </dd>
+    </dl>
+
+    <h4>Usage</h4>
+    <p>
+        The NUT Server node does not send any messages by itself.
+        It is referenced by other nodes (most notably the
+        <b>NUT UPS</b> node) to share a single connection to the NUT server.
+    </p>
+</script>

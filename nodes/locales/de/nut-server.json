@@ -16,6 +16,6 @@
   },
   "runtime": {
     "connected": "Mit NUT-Server {host}:{port} verbunden",
-    "disconnectError": "Fehler beim Trennen vom NUT-Server: {error}"
+    "disconnectError": "Fehler beim Trennen vom NUT-Server: __error__"
   }
 }

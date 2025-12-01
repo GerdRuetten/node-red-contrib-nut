@@ -1,0 +1,102 @@
+<script type="text/html" data-help-name="nut-ups">
+    <h3>NUT UPS</h3>
+    <p>
+        This node reads status and measurement values from a UPS that is
+        exposed via Network UPS Tools (NUT) and provides them as a structured
+        message in the flow.
+    </p>
+
+    <h4>Configuration</h4>
+    <dl class="message-properties">
+        <dt>Name</dt>
+        <dd>
+            Optional display name of the node. Shown in the editor instead of the UPS name.
+        </dd>
+
+        <dt>NUT server</dt>
+        <dd>
+            Reference to a <b>NUT Server</b> configuration node which defines the
+            connection (host, port, username, password) to the NUT server.
+        </dd>
+
+        <dt>UPS name</dt>
+        <dd>
+            Name of the UPS on the NUT server, e.g. <code>apc-1</code>.
+            The name must match the entry in <code>ups.conf</code>.
+        </dd>
+
+        <dt>Mode</dt>
+        <dd>
+            <ul>
+                <li><b>Events (monitor)</b>: Reacts to events from the NUT
+                    server (status changes, variable updates) and sends a complete
+                    snapshot each time.</li>
+                <li><b>Polling</b>: Actively polls the UPS in a fixed interval.</li>
+            </ul>
+        </dd>
+
+        <dt>Auto-refresh (sec)</dt>
+        <dd>
+            Additional automatic refresh:
+            <ul>
+                <li>In polling mode: interval between two requests.</li>
+                <li>In monitor mode: optional refresh interval in addition to events
+                    (0 = disabled).</li>
+            </ul>
+        </dd>
+
+        <dt>Fetch on deploy</dt>
+        <dd>
+            If enabled, the node performs an initial fetch right after a deploy
+            and immediately sends a first snapshot.
+        </dd>
+
+        <dt>Send only on change</dt>
+        <dd>
+            Suppresses duplicate messages. A new message is only emitted when
+            the payload differs from the previous one.
+        </dd>
+    </dl>
+
+    <h4>Output</h4>
+    <p>Each message has the following structure:</p>
+
+    <pre>
+msg.topic   = "nut/&lt;upsName&gt;/status"
+
+msg.payload = {
+  ups: "apc-1",
+  status: "OL",         // OL, OB, LB, ...
+  onBattery: false,
+  lowBattery: false,
+  online: true,
+  variables: {
+    "battery.charge": "100",
+    "battery.runtime": "1068",
+    "ups.status": "OL",
+    "ups.load": "25",
+    ...
+  },
+  event: "INITIAL",     // e.g. INITIAL, AUTO_REFRESH, MANUAL, ONBATT, ...
+  timestamp: "2025-12-01T17:34:30.887Z"
+}
+    </pre>
+
+    <ul>
+        <li><b>status</b> is the raw <code>ups.status</code> value.</li>
+        <li><b>onBattery</b>, <b>lowBattery</b> and <b>online</b> are
+            convenience flags derived from <code>ups.status</code>
+            (OB/OL/LB).</li>
+        <li><b>variables</b> contains all NUT variables as a flat object,
+            similar to the output of <code>upsc</code>.</li>
+    </ul>
+
+    <h4>Typical use cases</h4>
+    <ul>
+        <li>Send a notification when the UPS switches to battery
+            (<code>onBattery === true</code>).</li>
+        <li>Warn when the battery level becomes critical
+            (<code>lowBattery === true</code>).</li>
+        <li>Record load, voltage and runtime in a database or dashboard.</li>
+    </ul>
+</script>

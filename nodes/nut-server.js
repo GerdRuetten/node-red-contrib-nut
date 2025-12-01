@@ -1,3 +1,4 @@
+// nodes/nut-server.js
 module.exports = function (RED) {
     "use strict";
 
@@ -24,16 +25,28 @@ module.exports = function (RED) {
                 return client;
             }
 
+            // NUT TCP-Client
             client = new NUTClient(node.host, node.port);
 
+            // optional TLS
             if (node.useTls && client.startTLS) {
                 await client.startTLS({
                     rejectUnauthorized: false
                 });
             }
 
-            if (node.username && node.password && client.login) {
-                await client.login(node.username, node.password);
+            // Auth per NUT-Protokoll (USERNAME/PASSWORD)
+            if (node.username && client.send) {
+                try {
+                    await client.send(["USERNAME", node.username]);
+
+                    if (node.password) {
+                        await client.send(["PASSWORD", node.password]);
+                    }
+                } catch (e) {
+                    node.error(`NUT authentication failed: ${String(e)}`);
+                    throw e;
+                }
             }
 
             node.log(RED._(`${NS}:runtime.connected`, {

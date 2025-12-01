@@ -5,7 +5,8 @@
     "server": "NUT server",
     "upsName": "UPS name",
     "mode": "Mode",
-    "interval": "Interval (ms)",
+    "interval": "Auto-refresh (sec)",
+    "fetchOnDeploy": "Fetch on deploy",
     "onlyOnChange": "Send only on change",
     "default": "NUT UPS"
   },
@@ -21,21 +22,22 @@
   },
   "help": {
     "desc": "Reads status and variables from a UPS exposed via NUT.",
-    "intervalTip": "Only relevant in polling mode.",
-    "onlyOnChangeTip": "Only sends messages when the payload changes."
+    "intervalTip": "Additional auto-refresh in seconds (0 = disabled). In polling mode this is the interval between two requests.",
+    "fetchOnDeployTip": "Performs an initial fetch right after a deploy.",
+    "onlyOnChangeTip": "Only sends a message if the payload changed compared to the last one."
   },
   "runtime": {
     "status": {
       "noServer": "No NUT server configured",
-      "connected": "UPS {ups} connected",
-      "polling": "Polling every {interval} ms",
-      "event": "Event: {event}",
+      "connected": "UPS __ups__ connected",
+      "polling": "Auto-refresh every __interval__ seconds",
+      "event": "Event: __event__",
       "error": "Error"
     },
     "error": {
       "noServerConfigured": "No NUT server config node assigned.",
-      "connectionFailed": "Failed to connect to NUT server: {error}",
-      "pollFailed": "Failed to poll UPS data: {error}"
+      "connectionFailed": "Failed to connect to NUT server: __error__",
+      "pollFailed": "Failed to poll UPS data: __error__"
     }
   }
 }

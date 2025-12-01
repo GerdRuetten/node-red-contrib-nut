@@ -1,0 +1,43 @@
+<script type="text/html" data-help-name="nut-server">
+    <h3>NUT-Server</h3>
+    <p>
+        Dieser Konfigurations-Node stellt die Verbindung zu einem
+        Network UPS Tools (NUT) Server her. Andere Nodes (z. B. <b>NUT UPS</b>)
+        verwenden diese Konfiguration, um Status- und Messwerte der USV auszulesen.
+    </p>
+
+    <h4>Konfiguration</h4>
+    <dl class="message-properties">
+        <dt>Host</dt>
+        <dd>
+            IP-Adresse oder Hostname des NUT-Servers.
+            Beispiel: <code>10.24.0.100</code>.
+        </dd>
+
+        <dt>Port</dt>
+        <dd>
+            TCP-Port des NUT-Dienstes. Standard ist <code>3493</code>.
+        </dd>
+
+        <dt>Benutzername / Passwort</dt>
+        <dd>
+            Zugangsdaten eines NUT-Benutzers, der in <code>upsd.users</code>
+            auf dem NUT-Server definiert ist (z. B. <code>[nodered]</code>).
+            Ohne gültige Zugangsdaten lehnt der Server die meisten Befehle ab.
+        </dd>
+
+        <dt>TLS verwenden</dt>
+        <dd>
+            Aktiviert eine verschlüsselte Verbindung zum NUT-Server (falls unterstützt).
+            In typischen Homelab-Setups kann TLS deaktiviert bleiben.
+        </dd>
+    </dl>
+
+    <h4>Verwendung</h4>
+    <p>
+        Der NUT-Server-Node selbst erzeugt keine Nachrichten im Flow.
+        Er wird nur von anderen Nodes referenziert (insbesondere vom
+        <b>NUT UPS</b>-Node), um eine gemeinsame Server-Verbindung
+        wiederzuverwenden.
+    </p>
+</script>

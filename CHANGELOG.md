@@ -2,9 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
 ## Unreleased
 
 - (none)
+
+## [1.0.0] - 2025-12-01
+
+### Added
+- First stable release of `node-red-contrib-nut`.
+- `nut-server` configuration node with host/port, username/password and optional TLS support.
+- `nut-ups` node with polling and events (monitor) modes to read UPS data via NUT.
+- Options for auto-refresh (seconds), fetch on deploy and "send only on change" to reduce message noise.
+- Normalised status flags (`onBattery`, `lowBattery`, `online`) and a full NUT variable map in the payload.
+- Example flow `examples/nut-basic.json` for a quick start.
+- Full i18n support (English/German), including editor labels, runtime status messages and help text.
+- English and German READMEs (`README.md`, `README_de.md`).
 
 ## [0.1.0] – 2025-12-01
 

@@ -1,0 +1,104 @@
+<script type="text/html" data-help-name="nut-ups">
+    <h3>NUT UPS</h3>
+    <p>
+        Dieser Node liest den Status und die Messwerte einer über
+        Network UPS Tools (NUT) angebundenen USV aus und stellt sie
+        als strukturierte Nachricht im Flow zur Verfügung.
+    </p>
+
+    <h4>Konfiguration</h4>
+    <dl class="message-properties">
+        <dt>Name</dt>
+        <dd>
+            Optionaler Anzeigename des Nodes. Wird im Flow statt des UPS-Namens angezeigt.
+        </dd>
+
+        <dt>NUT-Server</dt>
+        <dd>
+            Referenz auf einen <b>NUT-Server</b>-Konfigurations-Node, der die
+            Verbindung (Host, Port, Benutzer, Passwort) zum NUT-Server bereitstellt.
+        </dd>
+
+        <dt>UPS-Name</dt>
+        <dd>
+            Name der USV auf dem NUT-Server, z. B. <code>apc-1</code>.
+            Der Name muss mit dem Eintrag in <code>ups.conf</code> übereinstimmen.
+        </dd>
+
+        <dt>Modus</dt>
+        <dd>
+            <ul>
+                <li><b>Events (Monitor)</b>: Reagiert auf Events des
+                    NUT-Servers (Statuswechsel, geänderte Variablen) und
+                    sendet jeweils einen kompletten Snapshot.</li>
+                <li><b>Abfrage (Polling)</b>: Fragt die USV in festem
+                    Intervall aktiv ab.</li>
+            </ul>
+        </dd>
+
+        <dt>Auto-Refresh (Sek.)</dt>
+        <dd>
+            Zusätzlicher automatischer Abruf:
+            <ul>
+                <li>Im Polling-Modus: Intervall zwischen zwei Abfragen.</li>
+                <li>Im Monitor-Modus: optionales Refresh-Intervall zusätzlich
+                    zu den Events (0 = deaktiviert).</li>
+            </ul>
+        </dd>
+
+        <dt>Beim Deploy abrufen</dt>
+        <dd>
+            Führt nach einem Deploy direkt einen ersten Abruf durch und sendet
+            sofort einen Snapshot.
+        </dd>
+
+        <dt>Nur bei Änderungen senden</dt>
+        <dd>
+            Filtert doppelte Nachrichten heraus. Es wird nur gesendet, wenn sich
+            der Payload im Vergleich zur letzten Nachricht geändert hat.
+        </dd>
+    </dl>
+
+    <h4>Ausgabe</h4>
+    <p>Pro Nachricht wird ein Objekt der folgenden Form gesendet:</p>
+
+    <pre>
+msg.topic   = "nut/&lt;upsName&gt;/status"
+
+msg.payload = {
+  ups: "apc-1",
+  status: "OL",         // OL, OB, LB, ...
+  onBattery: false,
+  lowBattery: false,
+  online: true,
+  variables: {
+    "battery.charge": "100",
+    "battery.runtime": "1068",
+    "ups.status": "OL",
+    "ups.load": "25",
+    ...
+  },
+  event: "INITIAL",     // z. B. INITIAL, AUTO_REFRESH, MANUAL, ONBATT, ...
+  timestamp: "2025-12-01T17:34:30.887Z"
+}
+    </pre>
+
+    <ul>
+        <li><b>status</b> ist der Rohwert von <code>ups.status</code>.</li>
+        <li><b>onBattery</b>, <b>lowBattery</b>, <b>online</b> sind
+            abgeleitete Flags, die auf <code>ups.status</code> basieren
+            (z. B. OB/OL/LB).</li>
+        <li><b>variables</b> enthält alle NUT-Variablen als flaches Objekt,
+            analog zur Ausgabe von <code>upsc</code>.</li>
+    </ul>
+
+    <h4>Typische Anwendungsfälle</h4>
+    <ul>
+        <li>Benachrichtigung, wenn die USV auf Batteriebetrieb wechselt
+            (<code>onBattery === true</code>).</li>
+        <li>Warnung bei niedriger Batterieladung
+            (<code>lowBattery === true</code>).</li>
+        <li>Aufzeichnen von Last, Spannung und Restlaufzeit in einer
+            Datenbank oder einem Dashboard.</li>
+    </ul>
+</script>

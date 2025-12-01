@@ -6,12 +6,13 @@
             return RED._('node-red-contrib-nut/nut-ups:paletteLabel');
         },
         defaults: {
-            name:        { value: "" },
-            server:      { type: "nut-server", required: true },
-            upsName:     { value: "ups", required: true },
-            mode:        { value: "monitor" }, // monitor | poll
-            interval:    { value: 5000 },
-            onlyOnChange:{ value: true }
+            name:           { value: "" },
+            server:         { type: "nut-server", required: true },
+            upsName:        { value: "ups", required: true },
+            mode:           { value: "monitor" },   // monitor | poll
+            interval:       { value: 0 },           // Sekunden, 0 = aus
+            fetchOnDeploy:  { value: true },
+            onlyOnChange:   { value: true }
         },
         inputs: 1,
         outputs: 1,
@@ -29,6 +30,7 @@
 </script>
 
 <script type="text/x-red" data-template-name="nut-ups">
+    <!-- Basis-Konfiguration -->
     <div class="form-row">
         <label for="node-input-name">
             <i class="fa fa-tag"></i>
@@ -64,14 +66,26 @@
         </select>
     </div>
 
+    <hr/>
+
+    <!-- Abfrage-Einstellungen -->
     <div class="form-row">
         <label for="node-input-interval">
-            <i class="fa fa-clock-o"></i>
+            <i class="fa fa-refresh"></i>
             <span data-i18n="label.interval"></span>
         </label>
-        <input type="number" id="node-input-interval">
-        <span class="form-tips" data-i18n="help.intervalTip"></span>
+        <input type="number" id="node-input-interval" min="0" style="width:120px;">
     </div>
+    <div class="form-tips" data-i18n="help.intervalTip"></div>
+
+    <div class="form-row">
+        <label for="node-input-fetchOnDeploy">
+            <i class="fa fa-bolt"></i>
+            <span data-i18n="label.fetchOnDeploy"></span>
+        </label>
+        <input type="checkbox" id="node-input-fetchOnDeploy" style="width:auto; margin-top:3px;">
+    </div>
+    <div class="form-tips" data-i18n="help.fetchOnDeployTip"></div>
 
     <div class="form-row">
         <label for="node-input-onlyOnChange">
@@ -79,7 +93,7 @@
             <span data-i18n="label.onlyOnChange"></span>
         </label>
         <input type="checkbox" id="node-input-onlyOnChange" style="width:auto; margin-top:3px;">
-        <span class="form-tips" data-i18n="help.onlyOnChangeTip"></span>
     </div>
+    <div class="form-tips" data-i18n="help.onlyOnChangeTip"></div>
 </script>
 <!-- Help-Text: nodes/locales/<lang>/nut-ups.html -->

@@ -15,7 +15,7 @@
     "desc": "Configures the connection to a Network UPS Tools (NUT) server."
   },
   "runtime": {
-    "connected": "Connected to NUT server {host}:{port}",
-    "disconnectError": "Error while disconnecting from NUT server: {error}"
+    "connected": "Connected to NUT server __host__:__port__",
+    "disconnectError": "Error while disconnecting from NUT server: __error__"
   }
 }

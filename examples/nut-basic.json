@@ -1,0 +1,163 @@
+[
+  {
+    "id": "7e1d1b4a9c3f1b01",
+    "type": "tab",
+    "label": "NUT UPS Beispiel",
+    "disabled": false,
+    "info": "Beispielflow für node-red-contrib-nut: liest eine UPS über NUT aus und zeigt Status + Flags an."
+  },
+  {
+    "id": "c9d0e4d9c5c3f902",
+    "type": "nut-server",
+    "host": "10.24.0.100",
+    "port": 3493,
+    "useTls": false,
+    "name": "",
+    "credentials": {},
+    "info": ""
+  },
+  {
+    "id": "8b2f3b8d4e2f9f03",
+    "type": "nut-ups",
+    "z": "7e1d1b4a9c3f1b01",
+    "name": "apc-1",
+    "server": "c9d0e4d9c5c3f902",
+    "upsName": "apc-1",
+    "mode": "poll",
+    "interval": 5,
+    "fetchOnDeploy": true,
+    "onlyOnChange": true,
+    "x": 360,
+    "y": 140,
+    "wires": [
+      [
+        "7c0a645e1a9b5f04",
+        "c7a3d0a6a0f2e905",
+        "c6f5a6f3c428c506"
+      ]
+    ]
+  },
+  {
+    "id": "a2c8d7b0b77f0406",
+    "type": "inject",
+    "z": "7e1d1b4a9c3f1b01",
+    "name": "Manueller Abruf",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 150,
+    "y": 140,
+    "wires": [
+      [
+        "8b2f3b8d4e2f9f03"
+      ]
+    ]
+  },
+  {
+    "id": "7c0a645e1a9b5f04",
+    "type": "debug",
+    "z": "7e1d1b4a9c3f1b01",
+    "name": "Raw NUT Payload",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "true",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 620,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "c7a3d0a6a0f2e905",
+    "type": "switch",
+    "z": "7e1d1b4a9c3f1b01",
+    "name": "On Battery?",
+    "property": "payload.onBattery",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "true"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 1,
+    "x": 610,
+    "y": 160,
+    "wires": [
+      [
+        "a1b4e40e6a1f7a07"
+      ]
+    ]
+  },
+  {
+    "id": "c6f5a6f3c428c506",
+    "type": "switch",
+    "z": "7e1d1b4a9c3f1b01",
+    "name": "Low Battery?",
+    "property": "payload.lowBattery",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "true"
+      }
+    ],
+    "checkall": "true",
+    "repair": false,
+    "outputs": 1,
+    "x": 620,
+    "y": 220,
+    "wires": [
+      [
+        "d0f2f5a19bf82a08"
+      ]
+    ]
+  },
+  {
+    "id": "a1b4e40e6a1f7a07",
+    "type": "debug",
+    "z": "7e1d1b4a9c3f1b01",
+    "name": "USV läuft auf Batterie",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "statusVal": "Auf Batterie",
+    "statusType": "str",
+    "x": 900,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "d0f2f5a19bf82a08",
+    "type": "debug",
+    "z": "7e1d1b4a9c3f1b01",
+    "name": "USV Low Battery",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "statusVal": "Low Battery",
+    "statusType": "str",
+    "x": 890,
+    "y": 220,
+    "wires": []
+  }
+]
