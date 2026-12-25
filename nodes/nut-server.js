@@ -1,80 +1,35 @@
-// nodes/nut-server.js
+// Configuration node: each read opens a fresh, bounded NUT session.
 module.exports = function (RED) {
     "use strict";
-
-    const { NUTClient } = require("nut-client");
-
-    const NS = "node-red-contrib-nut/nut-server";
+    const { readVariables } = require("./nut-transport");
 
     function NutServerConfigNode(config) {
         RED.nodes.createNode(this, config);
         const node = this;
-
-        node.host = config.host || "127.0.0.1";
-        node.port = Number(config.port || 3493);
-        node.useTls = !!config.useTls;
-
-        node.username = (this.credentials && this.credentials.username) || null;
-        node.password = (this.credentials && this.credentials.password) || null;
-
-        /** @type {NUTClient|null} */
-        let client = null;
-
-        node.getClient = async function () {
-            if (client) {
-                return client;
-            }
-
-            // NUT TCP-Client
-            client = new NUTClient(node.host, node.port);
-
-            // optional TLS
-            if (node.useTls && client.startTLS) {
-                await client.startTLS({
-                    rejectUnauthorized: false
-                });
-            }
-
-            // Auth per NUT-Protokoll (USERNAME/PASSWORD)
-            if (node.username && client.send) {
-                try {
-                    await client.send(["USERNAME", node.username]);
-
-                    if (node.password) {
-                        await client.send(["PASSWORD", node.password]);
-                    }
-                } catch (e) {
-                    node.error(`NUT authentication failed: ${String(e)}`);
-                    throw e;
-                }
-            }
-
-            node.log(RED._(`${NS}:runtime.connected`, {
-                host: node.host,
-                port: node.port
-            }));
-
-            return client;
+        const options = {
+            host: config.host || "127.0.0.1",
+            port: Number(config.port || 3493),
+            useTls: !!config.useTls,
+            username: node.credentials && node.credentials.username,
+            password: node.credentials && node.credentials.password
         };
-
-        node.on("close", async function (done) {
-            if (client && client.disconnect) {
-                try {
-                    await client.disconnect();
-                } catch (e) {
-                    node.warn(RED._(`${NS}:runtime.disconnectError`, {
-                        error: String(e)
-                    }));
-                }
-            }
-            done();
+        const pending = new Map();
+        const controller = new AbortController();
+        // Coalesce overlapping reads of the same UPS; no command queue.
+        node.listVariables = function (ups) {
+            if (controller.signal.aborted) return Promise.reject(new Error("NUT config closed"));
+            if (pending.has(ups)) return pending.get(ups);
+            const task = readVariables(options, ups, controller.signal).finally(() => pending.delete(ups));
+            pending.set(ups, task);
+            return task;
+        };
+        node.on("close", function (done) {
+            controller.abort();
+            Promise.allSettled([...pending.values()]).then(() => done());
         });
     }
 
     RED.nodes.registerType("nut-server", NutServerConfigNode, {
-        credentials: {
-            username: { type: "text" },
-            password: { type: "password" }
-        }
+        credentials: { username: { type: "text" }, password: { type: "password" } }
     });
 };

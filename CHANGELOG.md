@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed – NUT connection resilience
+
+- Use a fresh, read-only NUT session for each snapshot, with a 10-second
+  total deadline and socket cleanup on success, error or cancellation.
+- Recover from disconnected or unresponsive servers without redeploying.
+- Parse complete LIST VAR responses across TCP packet boundaries.
+- Preserve the existing status payload, topic and editor configuration.
+- Always return a fresh sample for manual input, even if values are unchanged.
+- Monitor UPS status flags and report communication state transitions.
+- Add isolated transport and node behavior regression tests.
+
 ### Added
 - Added CONTRIBUTING.md …
 - Added CODE_OF_CONDUCT.md …

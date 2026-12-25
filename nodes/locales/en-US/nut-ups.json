@@ -24,7 +24,7 @@
     "desc": "Reads status and variables from a UPS exposed via NUT.",
     "intervalTip": "Additional auto-refresh in seconds (0 = disabled). In polling mode this is the interval between two requests.",
     "fetchOnDeployTip": "Performs an initial fetch right after a deploy.",
-    "onlyOnChangeTip": "Only sends a message if the payload changed compared to the last one."
+    "onlyOnChangeTip": "Manual inputs always return a fresh sample, even if unchanged. Automatic polling can suppress unchanged values."
   },
   "runtime": {
     "status": {

@@ -54,6 +54,18 @@ Liest den Status einer bestimmten UPS vom NUT-Server aus oder überwacht Events 
 
 ---
 
+## Verbindungsstabilität
+
+Jede Abfrage nutzt eine neue TCP-Verbindung (optional STARTTLS), mit einem
+Gesamttimeout von 10 Sekunden. Gleichzeitige Abfragen derselben USV teilen
+eine laufende Anfrage; nach einem Fehler bleibt keine Warteschlange zurück.
+Der Monitor prüft mindestens alle 60 Sekunden und meldet Kommunikationsverlust
+nach einer zuvor gültigen Abfrage sowie COMMOK bei Wiederherstellung.
+Polling mit Intervall 0 bleibt eingangsgesteuert. Manuelle Eingaben liefern
+immer eine aktuelle gültige Abfrage oder einen Fehler, auch bei unveränderten
+Werten. Die TLS-Zertifikatsprüfung bleibt wie bisher deaktiviert; TLS nur in
+einem vertrauenswürdigen Netz einsetzen, bis Zertifikatsprüfung konfiguriert ist.
+
 ##  Konfiguration
 
 ### Allgemeine Optionen

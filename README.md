@@ -53,6 +53,18 @@ Queries or monitors a specific UPS connected to the configured NUT server and ou
 
 ---
 
+## Connection resilience
+
+Each snapshot uses a new TCP connection, optionally upgraded with STARTTLS,
+and a total 10-second timeout. Concurrent snapshots of the same UPS share
+one in-flight read; no command queue survives a connection error.
+Monitor mode checks at least every 60 seconds and reports a communication
+loss after a previous good sample, then COMMOK on recovery. Polling mode
+with interval 0 remains input-triggered. Manual inputs always return a fresh
+valid sample or an error, regardless of the only-on-change setting.
+TLS certificate verification remains disabled as in the previous release;
+use TLS only on a trusted network until certificate validation is configured.
+
 ##  Configuration
 
 ### Common options

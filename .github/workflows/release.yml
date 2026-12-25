@@ -61,6 +61,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-fund --no-audit || npm install --no-fund --no-audit
 
+      - name: Run regression tests
+        run: npm test
+
       - name: Determine npm dist-tag
         id: disttag
         run: |

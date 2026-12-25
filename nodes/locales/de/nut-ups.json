@@ -24,7 +24,7 @@
     "desc": "Liest Status und Werte einer über NUT angebundenen USV aus.",
     "intervalTip": "Zusätzlicher Auto-Refresh in Sekunden (0 = aus). Im Polling-Modus Intervall zwischen zwei Abfragen.",
     "fetchOnDeployTip": "Führt nach einem Deploy direkt einen ersten Abruf aus.",
-    "onlyOnChangeTip": "Sendet nur eine Nachricht, wenn sich der Payload im Vergleich zur letzten Nachricht geändert hat."
+    "onlyOnChangeTip": "Manuelle Eingaben liefern auch bei unveränderten Werten eine neue Abfrage. Automatische Abfragen können unveränderte Werte unterdrücken."
   },
   "runtime": {
     "status": {

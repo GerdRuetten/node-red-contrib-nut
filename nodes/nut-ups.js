@@ -1,312 +1,141 @@
-// nodes/nut-ups.js
+// UPS node: explicit polling, change detection and automatic recovery.
 module.exports = function (RED) {
     "use strict";
-
-    const { Monitor } = require("nut-client");
-
     const NS = "node-red-contrib-nut/nut-ups";
 
     function NutUpsNode(config) {
         RED.nodes.createNode(this, config);
         const node = this;
+        const server = RED.nodes.getNode(config.server);
+        const ups = config.upsName || "ups";
+        const monitor = (config.mode || "monitor") === "monitor";
+        const interval = Math.max(0, Number(config.interval) || 0);
+        const fetchOnDeploy = config.fetchOnDeploy !== false;
+        const onlyOnChange = !!config.onlyOnChange;
+        let previous = null, lastSent = null, failed = false, closed = false, timer;
+        let active = null;
+        let lastRefresh = Date.now();
 
-        node.server = RED.nodes.getNode(config.server);
-        node.upsName = config.upsName || "ups";
-        node.mode = config.mode || "monitor"; // "monitor" | "poll"
-
-        // UI: Sekunden, intern zusätzlich in Millisekunden
-        node.intervalSec = Number(config.interval || 0);
-        if (isNaN(node.intervalSec) || node.intervalSec < 0) {
-            node.intervalSec = 0;
-        }
-        node.intervalMs = node.intervalSec * 1000;
-
-        node.fetchOnDeploy = config.fetchOnDeploy !== false; // default: true
-        node.onlyOnChange = !!config.onlyOnChange;
-
-        if (!node.server) {
-            node.status({
-                fill: "red",
-                shape: "ring",
-                text: RED._(`${NS}:runtime.status.noServer`)
-            });
-            node.error(RED._(`${NS}:runtime.error.noServerConfigured`));
+        if (!server) {
+            node.status({ fill: "red", shape: "ring", text: RED._(NS + ":runtime.status.noServer") });
+            node.error(RED._(NS + ":runtime.error.noServerConfigured"));
             return;
         }
 
-        let monitor = null;
-        let pollTimer = null;
-        let lastPayloadJson = null;
-
-        function buildFlags(status) {
-            if (!status) {
-                return {
-                    onBattery: null,
-                    lowBattery: null,
-                    online: null
-                };
-            }
+        function flags(status) {
+            const values = (status || "").split(/\s+/);
             return {
-                onBattery: status.includes("OB"),
-                lowBattery: status.includes("LB"),
-                online: status.includes("OL")
+                onBattery: status ? values.includes("OB") : null,
+                lowBattery: status ? values.includes("LB") : null,
+                online: status ? values.includes("OL") : null
             };
         }
-
-        async function fetchVariables() {
-            const client = await node.server.getClient();
-
-            const raw = await client.listVariables(node.upsName);
-            const vars = {};
-
-            if (!raw) {
-                return vars;
+        const stable = obj => JSON.stringify(Object.keys(obj).sort().map(key => [key, obj[key]]));
+        function emit(vars, event, force = false, send = msg => node.send(msg)) {
+            if (closed) return;
+            const status = vars["ups.status"] || null;
+            const json = stable(vars);
+            if (!force && onlyOnChange && json === lastSent) return;
+            lastSent = json;
+            send({ topic: "nut/" + ups + "/status", payload: {
+                ups, status, ...flags(status), variables: vars,
+                event: event || null, timestamp: new Date().toISOString()
+            }});
+        }
+        function healthy(event) {
+            node.status({ fill: "green", shape: "dot", text: RED._(NS + (
+                monitor ? ":runtime.status.event" : ":runtime.status.polling"), { event, interval }) });
+        }
+        function read() {
+            if (!active) active = server.listVariables(ups).finally(() => { active = null; });
+            return active;
+        }
+        function fault(err) {
+            if (closed) return;
+            node.status({ fill: "red", shape: "ring", text: RED._(NS + ":runtime.status.error") });
+            if (!failed) {
+                node.warn(RED._(NS + ":runtime.error.pollFailed", { error: String(err) }));
+                if (monitor && previous) emit({}, "NOCOMM", true);
             }
-
-            // Objekt-Variante
-            if (typeof raw === "object" && !Array.isArray(raw)) {
-                if (raw.variables && typeof raw.variables === "object") {
-                    Object.assign(vars, raw.variables);
-                } else {
-                    Object.assign(vars, raw);
-                }
-                return vars;
-            }
-
-            // Array-Variante zur Sicherheit
-            if (Array.isArray(raw)) {
-                for (const entry of raw) {
-                    if (!entry) continue;
-
-                    // { name: "ups.status", value: "OL" }
-                    if (typeof entry === "object" && "name" in entry && "value" in entry) {
-                        vars[entry.name] = entry.value;
-                        continue;
-                    }
-
-                    // { variable: "ups.status", value: "OL" }
-                    if (typeof entry === "object" && "variable" in entry && "value" in entry) {
-                        vars[entry.variable] = entry.value;
-                        continue;
-                    }
-
-                    // ["ups.status", "OL"]
-                    if (Array.isArray(entry) && entry.length >= 2) {
-                        vars[String(entry[0])] = entry[1];
-                    }
-                }
-            }
-
-            return vars;
+            failed = true;
         }
 
-        async function sendPayload(variables, event) {
-            const status = variables["ups.status"] || null;
-            const flags = buildFlags(status);
-
-            const payload = {
-                ups: node.upsName,
-                status,
-                ...flags,
-                variables,
-                event: event || null,
-                timestamp: new Date().toISOString()
-            };
-
-            const json = JSON.stringify(payload);
-            if (node.onlyOnChange && json === lastPayloadJson) {
-                return;
-            }
-            lastPayloadJson = json;
-
-            node.send({
-                topic: `nut/${node.upsName}/status`,
-                payload
-            });
-        }
-
-        async function startMonitor() {
+        async function poll(label, manual = false, send) {
             try {
-                const client = await node.server.getClient();
-                monitor = new Monitor(client, node.upsName);
-
-                // Alle Events → immer Snapshot holen
-                monitor.on("*", async (event, ...args) => {
-                    try {
-                        const vars = await fetchVariables();
-                        await sendPayload(vars || {}, event);
-
-                        node.status({
-                            fill: "green",
-                            shape: "dot",
-                            text: RED._(`${NS}:runtime.status.event`, { event })
-                        });
-                    } catch (err) {
-                        node.status({
-                            fill: "red",
-                            shape: "ring",
-                            text: RED._(`${NS}:runtime.status.error`)
-                        });
-                        node.warn(RED._(`${NS}:runtime.error.pollFailed`, {
-                            error: String(err)
-                        }));
+                const vars = await read();
+                if (closed) return;
+                const recovered = failed;
+                const old = previous;
+                failed = false;
+                previous = vars;
+                healthy(recovered ? "COMMOK" : label || "POLL");
+                if (manual) {
+                    // Manual triggers must produce a fresh sample even if values are identical.
+                    emit(vars, label || "MANUAL", true, send);
+                } else if (recovered) {
+                    emit(vars, "COMMOK", true);
+                } else if (!monitor || label === "INITIAL") {
+                    emit(vars, label, label === "INITIAL");
+                } else if (old && stable(old) !== stable(vars)) {
+                    const oldFlags = flags(old["ups.status"]), newFlags = flags(vars["ups.status"]);
+                    const events = [];
+                    if (!oldFlags.onBattery && newFlags.onBattery) events.push("ONBATT");
+                    if (!oldFlags.online && newFlags.online) events.push("ONLINE");
+                    if (!oldFlags.lowBattery && newFlags.lowBattery) events.push("LOWBATT");
+                    const oldStatus = old["ups.status"].split(/\s+/);
+                    const newStatus = vars["ups.status"].split(/\s+/);
+                    for (const [flag, enter, leave] of [
+                        ["RB", "REPLBATT", null], ["FSD", "FSD", null],
+                        ["CAL", "CAL", "NOTCAL"], ["OFF", "OFF", "NOTOFF"],
+                        ["BYPASS", "BYPASS", "NOTBYPASS"]
+                    ]) {
+                        if (newStatus.includes(flag) && !oldStatus.includes(flag)) events.push(enter);
+                        if (leave && oldStatus.includes(flag) && !newStatus.includes(flag)) events.push(leave);
                     }
-                });
-
-                await monitor.start();
-
-                // Initialer Snapshot (optional)
-                if (node.fetchOnDeploy) {
-                    try {
-                        const vars = await fetchVariables();
-                        await sendPayload(vars || {}, "INITIAL");
-                    } catch (err) {
-                        node.warn(RED._(`${NS}:runtime.error.pollFailed`, {
-                            error: String(err)
-                        }));
-                    }
+                    if (old["battery.charge"] !== vars["battery.charge"]) events.push("BATTERY_CHARGE");
+                    if (old["battery.runtime"] !== vars["battery.runtime"]) events.push("BATTERY_RUNTIME");
+                    events.push("VARIABLE_CHANGED", "VARIABLES_CHANGED");
+                    for (const event of events) emit(vars, event, true);
+                } else if (label === "AUTO_REFRESH") {
+                    emit(vars, label);
                 }
-
-                node.status({
-                    fill: "green",
-                    shape: "dot",
-                    text: RED._(`${NS}:runtime.status.connected`, { ups: node.upsName })
-                });
-
-                // Optionaler Auto-Refresh auch im Monitor-Modus
-                if (node.intervalMs > 0) {
-                    const poll = async () => {
-                        try {
-                            const vars = await fetchVariables();
-                            await sendPayload(vars || {}, "AUTO_REFRESH");
-                            node.status({
-                                fill: "green",
-                                shape: "dot",
-                                text: RED._(`${NS}:runtime.status.polling`, {
-                                    interval: node.intervalSec
-                                })
-                            });
-                        } catch (err) {
-                            node.status({
-                                fill: "red",
-                                shape: "ring",
-                                text: RED._(`${NS}:runtime.status.error`)
-                            });
-                            node.warn(RED._(`${NS}:runtime.error.pollFailed`, {
-                                error: String(err)
-                            }));
-                        }
-                    };
-
-                    pollTimer = setInterval(poll, node.intervalMs);
-                }
-            } catch (e) {
-                node.status({
-                    fill: "red",
-                    shape: "ring",
-                    text: RED._(`${NS}:runtime.status.error`)
-                });
-                node.error(RED._(`${NS}:runtime.error.connectionFailed`, {
-                    error: String(e)
-                }));
+            } catch (err) {
+                fault(err);
+                if (manual) throw err;
             }
         }
-
-        async function startPolling() {
-            try {
-                // Verbindung vorab prüfen
-                await node.server.getClient();
-
-                const poll = async (labelEvent) => {
-                    try {
-                        const vars = await fetchVariables();
-                        await sendPayload(vars || {}, labelEvent || null);
-
-                        node.status({
-                            fill: "green",
-                            shape: "dot",
-                            text: RED._(`${NS}:runtime.status.polling`, {
-                                interval: node.intervalSec
-                            })
-                        });
-                    } catch (err) {
-                        node.status({
-                            fill: "red",
-                            shape: "ring",
-                            text: RED._(`${NS}:runtime.status.error`)
-                        });
-                        node.warn(RED._(`${NS}:runtime.error.pollFailed`, {
-                            error: String(err)
-                        }));
-                    }
-                };
-
-                if (node.fetchOnDeploy) {
-                    await poll("INITIAL");
-                }
-
-                if (node.intervalMs > 0) {
-                    pollTimer = setInterval(() => poll(null), node.intervalMs);
-                }
-            } catch (e) {
-                node.status({
-                    fill: "red",
-                    shape: "ring",
-                    text: RED._(`${NS}:runtime.status.error`)
-                });
-                node.error(RED._(`${NS}:runtime.error.connectionFailed`, {
-                    error: String(e)
-                }));
+        // No timer overlap. Monitor polls at least every 60 s and recovers on next read.
+        const ms = monitor ? Math.min(60, interval || 60) * 1000 : interval * 1000;
+        function schedule() {
+            if (closed || !ms) return;
+            timer = setTimeout(async () => {
+                const refresh = monitor && interval && Date.now() - lastRefresh >= interval * 1000;
+                if (refresh) lastRefresh = Date.now();
+                await poll(refresh ? "AUTO_REFRESH" : null);
+                schedule();
+            }, ms);
+        }
+        (async () => {
+            if (fetchOnDeploy) await poll("INITIAL");
+            else if (monitor) {
+                // Establish baseline silently, without violating fetchOnDeploy.
+                try { previous = await read(); if (!closed) healthy("MONITOR"); } catch (err) { fault(err); }
             }
-        }
-
-        if (node.mode === "monitor") {
-            startMonitor();
-        } else {
-            startPolling();
-        }
-
-        // Manueller Poll (z.B. Inject)
-        node.on("input", async function (msg, send, done) {
-            send = send || function (m) { node.send(m); };
-
+            schedule();
+        })();
+        node.on("input", async (msg, send, done) => {
             try {
-                const vars = await fetchVariables();
-                await sendPayload(vars || {}, msg.event || "MANUAL");
-
-                node.status({
-                    fill: "green",
-                    shape: "dot",
-                    text: RED._(`${NS}:runtime.status.polling`, {
-                        interval: node.intervalSec
-                    })
-                });
-
+                await poll(msg.event || "MANUAL", true, send || (m => node.send(m)));
                 if (done) done();
             } catch (err) {
-                node.status({
-                    fill: "red",
-                    shape: "ring",
-                    text: RED._(`${NS}:runtime.status.error`)
-                });
-                node.error(RED._(`${NS}:runtime.error.pollFailed`, {
-                    error: String(err)
-                }), msg);
-                if (done) done(err);
+                if (done) done(err); else node.error(err, msg);
             }
         });
-
         node.on("close", function (done) {
-            if (pollTimer) {
-                clearInterval(pollTimer);
-            }
-            if (monitor && monitor.stop) {
-                monitor.stop().finally(done);
-            } else {
-                done();
-            }
+            closed = true;
+            clearTimeout(timer);
+            done();
         });
     }
-
     RED.nodes.registerType("nut-ups", NutUpsNode);
 };
